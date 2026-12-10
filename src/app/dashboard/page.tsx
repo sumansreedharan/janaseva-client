@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useLanguage } from "../../context/LanguageContext";
 
 type Application = {
   id: string;
@@ -24,23 +25,96 @@ type ApplicationsResponse = {
   data: Application[];
 };
 
-const stageLabels: Record<string, string> = {
-  DOCUMENT_REVIEW: "Document Review",
-  FIELD_VERIFICATION: "Field Verification",
-  RECOMMENDATION: "Recommendation",
-  FINAL_DECISION: "Final Decision",
-};
-
-const statusLabels: Record<string, string> = {
-  SUBMITTED: "Pending",
-  IN_PROGRESS: "In Progress",
-  RETURNED: "Returned",
-  APPROVED: "Approved",
-  REJECTED: "Rejected",
+const translations = {
+  en: {
+    officerWorkspace: "Officer Workspace",
+    dashboard: "Dashboard",
+    applications: "Applications",
+    governmentServices: "Government Services",
+    incomeCertificate: "Income Certificate",
+    officerDashboard: "Officer Dashboard",
+    dashboardDescription: "Manage and review income certificate applications.",
+    welcome: "Welcome back, Administrator",
+    overviewDescription: "Here is an overview of your application workflow.",
+    recentApplications: "Recent Applications",
+    applicationsRetrieved: "Applications retrieved from the backend.",
+    loading: "Loading applications...",
+    noApplications: "No applications found.",
+    application: "Application",
+    applicant: "Applicant",
+    currentStage: "Current Stage",
+    status: "Status",
+    submitted: "Submitted",
+    totalApplications: "Total Applications",
+    allReceived: "All received applications",
+    pending: "Pending",
+    awaitingReview: "Awaiting initial review",
+    inProgress: "In Progress",
+    processing: "Currently being processed",
+    needsAttention: "Needs Attention",
+    returnedForAction: "Returned for further action",
+    stages: {
+      DOCUMENT_REVIEW: "Document Review",
+      FIELD_VERIFICATION: "Field Verification",
+      RECOMMENDATION: "Recommendation",
+      FINAL_DECISION: "Final Decision",
+    },
+    statuses: {
+      SUBMITTED: "Pending",
+      IN_PROGRESS: "In Progress",
+      RETURNED: "Returned",
+      APPROVED: "Approved",
+      REJECTED: "Rejected",
+    },
+  },
+  kn: {
+    officerWorkspace: "ಅಧಿಕಾರಿ ಕಾರ್ಯಕ್ಷೇತ್ರ",
+    dashboard: "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್",
+    applications: "ಅರ್ಜಿಗಳು",
+    governmentServices: "ಸರ್ಕಾರಿ ಸೇವೆಗಳು",
+    incomeCertificate: "ಆದಾಯ ಪ್ರಮಾಣಪತ್ರ",
+    officerDashboard: "ಅಧಿಕಾರಿ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್",
+    dashboardDescription:
+      "ಆದಾಯ ಪ್ರಮಾಣಪತ್ರ ಅರ್ಜಿಗಳನ್ನು ನಿರ್ವಹಿಸಿ ಮತ್ತು ಪರಿಶೀಲಿಸಿ.",
+    welcome: "ಮತ್ತೆ ಸ್ವಾಗತ, ಆಡಳಿತಾಧಿಕಾರಿಗಳೇ",
+    overviewDescription: "ನಿಮ್ಮ ಅರ್ಜಿಗಳ ಕಾರ್ಯಪ್ರವಾಹದ ವಿವರ ಇಲ್ಲಿದೆ.",
+    recentApplications: "ಇತ್ತೀಚಿನ ಅರ್ಜಿಗಳು",
+    applicationsRetrieved: "ಸರ್ವರ್‌ನಿಂದ ಪಡೆದ ಅರ್ಜಿಗಳು.",
+    loading: "ಅರ್ಜಿಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ...",
+    noApplications: "ಯಾವುದೇ ಅರ್ಜಿಗಳು ಕಂಡುಬಂದಿಲ್ಲ.",
+    application: "ಅರ್ಜಿ ಸಂಖ್ಯೆ",
+    applicant: "ಅರ್ಜಿದಾರರು",
+    currentStage: "ಪ್ರಸ್ತುತ ಹಂತ",
+    status: "ಸ್ಥಿತಿ",
+    submitted: "ಸಲ್ಲಿಸಿದ ದಿನಾಂಕ",
+    totalApplications: "ಒಟ್ಟು ಅರ್ಜಿಗಳು",
+    allReceived: "ಸ್ವೀಕರಿಸಿದ ಎಲ್ಲಾ ಅರ್ಜಿಗಳು",
+    pending: "ಬಾಕಿ ಉಳಿದಿವೆ",
+    awaitingReview: "ಆರಂಭಿಕ ಪರಿಶೀಲನೆಗಾಗಿ ಕಾಯುತ್ತಿವೆ",
+    inProgress: "ಪ್ರಗತಿಯಲ್ಲಿವೆ",
+    processing: "ಪ್ರಸ್ತುತ ಪ್ರಕ್ರಿಯೆಯಲ್ಲಿವೆ",
+    needsAttention: "ಗಮನ ಅಗತ್ಯವಿದೆ",
+    returnedForAction: "ಹೆಚ್ಚಿನ ಕ್ರಮಕ್ಕಾಗಿ ಹಿಂತಿರುಗಿಸಲಾಗಿದೆ",
+    stages: {
+      DOCUMENT_REVIEW: "ದಾಖಲೆ ಪರಿಶೀಲನೆ",
+      FIELD_VERIFICATION: "ಸ್ಥಳ ಪರಿಶೀಲನೆ",
+      RECOMMENDATION: "ಶಿಫಾರಸು",
+      FINAL_DECISION: "ಅಂತಿಮ ನಿರ್ಧಾರ",
+    },
+    statuses: {
+      SUBMITTED: "ಬಾಕಿ",
+      IN_PROGRESS: "ಪ್ರಗತಿಯಲ್ಲಿದೆ",
+      RETURNED: "ಹಿಂತಿರುಗಿಸಲಾಗಿದೆ",
+      APPROVED: "ಅನುಮೋದಿಸಲಾಗಿದೆ",
+      REJECTED: "ತಿರಸ್ಕರಿಸಲಾಗಿದೆ",
+    },
+  },
 };
 
 export default function DashboardPage() {
   const router = useRouter();
+  const { language, setLanguage } = useLanguage();
+  const t = translations[language];
 
   const [applications, setApplications] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
@@ -126,16 +200,16 @@ export default function DashboardPage() {
       <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white md:flex">
         <div className="border-b border-slate-200 px-6 py-6">
           <h1 className="text-2xl font-bold text-emerald-700">Janaseva</h1>
-          <p className="mt-1 text-xs text-slate-500">Officer Workspace</p>
+          <p className="mt-1 text-xs text-slate-500">{t.officerWorkspace}</p>
         </div>
 
         <nav className="flex-1 space-y-2 px-4 py-6">
           <div className="rounded-lg bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
-            ▦ Dashboard
+            ▦ {t.dashboard}
           </div>
 
           <div className="rounded-lg px-4 py-3 text-sm text-slate-600">
-            ▤ Applications
+            ▤ {t.applications}
           </div>
         </nav>
 
@@ -152,17 +226,18 @@ export default function DashboardPage() {
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-white px-5 py-4 md:px-8">
           <div>
             <h2 className="text-xl font-semibold text-slate-900">
-              Officer Dashboard
+              {t.officerDashboard}
             </h2>
             <p className="mt-1 text-sm text-slate-500">
-              Manage and review income certificate applications.
+             {t.dashboardDescription}
             </p>
           </div>
 
           <div className="flex items-center gap-3">
             <select
               className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
-              defaultValue="en"
+              value={language}
+              onChange={(e) => setLanguage(e.target.value as "en" | "kn")}
               aria-label="Select language"
             >
               <option value="en">English</option>
@@ -185,10 +260,10 @@ export default function DashboardPage() {
         <div className="space-y-8 p-5 md:p-8">
           <section>
             <h3 className="text-2xl font-bold text-slate-900">
-              Welcome back, Administrator
+              {t.welcome}
             </h3>
             <p className="mt-2 text-sm text-slate-500">
-              Here is an overview of your application workflow.
+              {t.overviewDescription}
             </p>
           </section>
 
@@ -266,8 +341,9 @@ export default function DashboardPage() {
                         </td>
 
                         <td className="px-5 py-4 text-slate-600">
-                          {stageLabels[application.currentStage] ||
-                            application.currentStage}
+                          {translations[language].stages[
+                            application.currentStage as keyof typeof translations.en.stages
+                          ] || application.currentStage}
                         </td>
 
                         <td className="px-5 py-4">
@@ -284,8 +360,9 @@ export default function DashboardPage() {
                                       : "bg-slate-100 text-slate-700"
                             }`}
                           >
-                            {statusLabels[application.status] ||
-                              application.status}
+                            {translations[language].statuses[
+                              application.status as keyof typeof translations.en.statuses
+                            ] || application.status}
                           </span>
                         </td>
 
