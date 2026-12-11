@@ -141,7 +141,7 @@ The solution is expected to help because it centralizes application information,
 ### 1. Clone the repository
 
 ```bash
-git clone <FRONTEND_GITHUB_REPOSITORY_URL>
+git clone https://github.com/sumansreedharan/janaseva-client
 cd janaseva-client
 ```
 
